@@ -1,0 +1,100 @@
+<div class="page-head between">
+  <div><h1>Tableau de bord agence</h1><div class="subtitle">Pilotage opérationnel, performance et indicateurs financiers</div></div>
+  <div class="row">
+    <a routerLink="/admin/parcels" class="btn btn-primary">📦 Gérer les colis</a>
+    <a routerLink="/admin/finances" class="btn btn-outline">💰 Caisse & facturation</a>
+  </div>
+</div>
+
+@if (stats(); as s) {
+  <div class="grid-4" style="margin-bottom:16px">
+    <app-kpi-card label="Total colis" [value]="s.totalParcels" icon="📦" [hint]="s.pendingPickups + ' ramassages en attente'" />
+    <app-kpi-card label="Livrés" [value]="s.deliveredParcels" icon="✅" [hint]="s.deliverySuccessRate + '% de réussite'" />
+    <app-kpi-card label="Chiffre d'affaires (frais)" [value]="money(s.totalRevenueFees)" icon="📈" [hint]="'Délai moyen : ' + s.avgDeliveryHours + ' h'" [accent]="true" />
+    <app-kpi-card label="Espèces chez les livreurs" [value]="money(s.cashInCouriersHands)" icon="💵" [hint]="money(s.netPendingToClients) + ' à reverser aux clients'" />
+  </div>
+
+  <div class="grid-4" style="margin-bottom:18px">
+    <app-kpi-card label="En attente" [value]="s.pendingParcels" icon="⏳" />
+    <app-kpi-card label="Au dépôt" [value]="s.atHubParcels" icon="🏢" />
+    <app-kpi-card label="En cours de livraison" [value]="s.inDeliveryParcels" icon="🚚" />
+    <app-kpi-card label="Retours / Réclamations" [value]="s.returnInProgressParcels + s.returnedParcels + s.unreachableParcels" icon="↩️" />
+  </div>
+
+  @if (s.pendingClientApprovals > 0) {
+    <div class="alert alert-warn" style="margin-bottom:16px">
+      ⚠️ {{ s.pendingClientApprovals }} compte(s) expéditeur en attente de validation.
+      <a routerLink="/admin/users" style="font-weight:750">Valider les profils →</a>
+    </div>
+  }
+
+  <div class="grid-2" style="margin-bottom:18px">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Répartition par statut</div></div>
+      @for (st of order; track st) {
+        @if (s.statusBreakdown[st]) {
+          <div class="bar-row">
+            <span>{{ labels[st] }}</span>
+            <div class="bar-track"><div class="bar-fill" [style.width.%]="(s.statusBreakdown[st] / maxBreakdown(s)) * 100"></div></div>
+            <strong class="text-right">{{ s.statusBreakdown[st] }}</strong>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Activité quotidienne</div><div class="card-sub">Colis créés vs livrés (7 jours)</div></div>
+      <div class="trend">
+        @for (d of s.dailyTrend; track d.date) {
+          <div class="trend-col" [title]="d.date + ' : ' + d.created + ' créés, ' + d.delivered + ' livrés, ' + money(d.revenue)">
+            <div class="trend-bars">
+              <div class="trend-bar created" [style.height.%]="(d.created / maxTrend(s)) * 100"></div>
+              <div class="trend-bar delivered" [style.height.%]="(d.delivered / maxTrend(s)) * 100"></div>
+            </div>
+            <span class="trend-label">{{ d.date.slice(5) }}</span>
+          </div>
+        }
+      </div>
+      <div class="row small muted" style="margin-top:10px"><span class="legend created"></span> Créés <span class="legend delivered"></span> Livrés</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Performance par livreur</div><div class="card-sub">Taux de réussite & montants encaissés</div></div></div>
+      @if (s.courierPerformance.length) {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Livreur</th><th>Zone</th><th>Assignés</th><th>Livrés</th><th>Réussite</th><th>COD</th></tr></thead>
+            <tbody>
+              @for (c of s.courierPerformance; track c.courierId) {
+                <tr><td><strong>{{ c.courierName }}</strong></td><td>{{ c.assignedZone || '—' }}</td>
+                  <td>{{ c.totalAssigned }}</td><td>{{ c.delivered }}</td>
+                  <td><strong [class.text-green]="c.successRate >= 80" [class.text-red]="c.successRate < 60">{{ c.successRate }}%</strong></td>
+                  <td>{{ money(c.cashCollected) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else { <div class="empty-state">Aucune donnée de performance</div> }
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Performance par zone</div><div class="card-sub">Volume et revenus des frais</div></div></div>
+      @if (s.zonePerformance.length) {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Zone</th><th>Région</th><th>Colis</th><th>Réussite</th><th>Revenus</th></tr></thead>
+            <tbody>
+              @for (z of s.zonePerformance; track z.zoneName) {
+                <tr><td><strong>{{ z.zoneName }}</strong></td><td>{{ z.region }}</td>
+                  <td>{{ z.totalParcels }}</td><td>{{ z.successRate }}%</td>
+                  <td>{{ money(z.revenueFees) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else { <div class="empty-state">Aucune donnée de zone</div> }
+    </div>
+  </div>
+}

@@ -1,0 +1,10 @@
+<router-outlet />
+
+<div class="toast-stack">
+  @for (t of toast.items(); track t.id) {
+    <div class="toast" [class]="t.kind" (click)="toast.dismiss(t.id)">
+      <span>{{ t.kind === 'success' ? '✓' : t.kind === 'error' ? '✕' : 'ℹ' }}</span>
+      <span>{{ t.message }}</span>
+    </div>
+  }
+</div>

@@ -1,0 +1,127 @@
+<div class="page-head between">
+  <div><h1>Colis, Réception Hub & Dispatch</h1><div class="subtitle">Réception en rafale, affectation des tournées et gestion des retours</div></div>
+  <div class="row">
+    <button type="button" class="btn btn-navy" (click)="showHub = true">📷 Réception / Scan rafale</button>
+    <button type="button" class="btn btn-outline" (click)="showImport = true">📥 Import lot</button>
+    <button type="button" class="btn btn-primary" (click)="showCreate = true">+ Nouveau colis</button>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="filters">
+    <div class="field"><label>Rechercher</label><input type="text" [(ngModel)]="search" (keyup.enter)="load()" placeholder="Code, destinataire, téléphone…" /></div>
+    <div class="field"><label>Statut</label>
+      <select [(ngModel)]="filterStatus" (change)="load()">
+        <option value="">Tous</option>
+        @for (st of statuses; track st) { <option [value]="st">{{ statusLabels[st] }}</option> }
+      </select>
+    </div>
+    <div class="field"><label>Zone</label>
+      <select [(ngModel)]="filterZone" (change)="load()">
+        <option value="">Toutes</option>
+        @for (z of zones(); track z.id) { <option [ngValue]="z.id">{{ z.name }}</option> }
+      </select>
+    </div>
+    <div class="field"><label>Livreur</label>
+      <select [(ngModel)]="filterCourier" (change)="load()">
+        <option value="">Tous</option>
+        @for (c of couriers(); track c.id) { <option [ngValue]="c.id">{{ c.fullName }}</option> }
+      </select>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="load()">Filtrer</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div><div class="card-title">{{ parcels().length }} colis</div><div class="card-sub">Sélectionnez des colis pour le dispatch ou l'impression des bordereaux</div></div>
+    <div class="row">
+      <button type="button" class="btn btn-outline btn-sm" (click)="printLabels()" [disabled]="!selected.size">🖨️ Bordereaux ({{ selected.size }})</button>
+      <button type="button" class="btn btn-primary btn-sm" (click)="openAssign()">🚚 Dispatcher ({{ selected.size }})</button>
+    </div>
+  </div>
+
+  @if (loading()) { <div class="empty-state">Chargement…</div> }
+  @else if (parcels().length) {
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:36px"><input type="checkbox" [checked]="selected.size === parcels().length && parcels().length > 0" (change)="toggleAll()" /></th>
+          <th>N° suivi</th><th>Expéditeur</th><th>Destinataire</th><th>Zone</th>
+          <th>COD</th><th>Livreur</th><th>Statut</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+          @for (p of parcels(); track p.id) {
+            <tr>
+              <td><input type="checkbox" [checked]="selected.has(p.id)" (change)="toggle(p.id)" /></td>
+              <td class="mono">{{ p.trackingCode }}</td>
+              <td>{{ p.clientCompany || p.clientName }}</td>
+              <td><strong>{{ p.recipientName }}</strong><div class="small muted">{{ p.recipientPhone }}</div></td>
+              <td>{{ p.cityGovernorate }}</td>
+              <td>{{ money(p.codAmount) }}</td>
+              <td>{{ p.courierName || '—' }}</td>
+              <td><app-status-badge [status]="p.status" /></td>
+              <td>
+                <div class="actions-cell">
+                  <button type="button" class="btn btn-outline btn-sm" (click)="detail = p">Détails</button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="printLabels(p)" title="Bordereau">🖨️</button>
+                  @if (p.status === 'RETOUR_EN_COURS') {
+                    <button type="button" class="btn btn-success btn-sm" (click)="markReturned(p)">Restituer</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty-state"><div class="empty-icon">📦</div><h3>Aucun colis</h3><p>Modifiez vos filtres ou enregistrez un arrivage au dépôt.</p></div>
+  }
+</div>
+
+<!-- Hub rapid scan -->
+<app-modal [open]="showHub" title="Réception au dépôt — scan en rafale" (close)="showHub = false">
+  <div class="stack">
+    <div class="field"><label>Type de scan</label>
+      <select [(ngModel)]="hubAction">
+        <option value="HUB_RECEIVE">Réception au dépôt (Au dépôt)</option>
+        <option value="RETURN_DEPOT">Restitution à l'expéditeur (Retourné)</option>
+      </select>
+    </div>
+    <button type="button" class="btn btn-navy" (click)="scanOpen = true">📷 Scanner avec la caméra</button>
+    <form class="row" (ngSubmit)="scanCode(burstCode)">
+      <input type="text" [(ngModel)]="burstCode" name="burstCode" placeholder="Scanner ou saisir un code puis Entrée…" autocomplete="off" style="flex:1;text-transform:uppercase" />
+      <button type="submit" class="btn btn-primary">Valider</button>
+    </form>
+    @if (burstLog.length) {
+      <div class="scan-log">
+        @for (line of burstLog; track $index) { <div>{{ line }}</div> }
+      </div>
+    }
+  </div>
+</app-modal>
+
+<app-scan-dialog [open]="scanOpen" title="Scan réception dépôt" (scanned)="scanCode($event); scanOpen = false" (close)="scanOpen = false" />
+
+<!-- Bulk dispatch -->
+<app-modal [open]="showAssign" title="Affecter une tournée à un livreur" (close)="showAssign = false">
+  <div class="stack">
+    <div class="alert alert-info">{{ selected.size }} colis sélectionné(s) seront assignés au livreur choisi.</div>
+    <div class="field"><label>Livreur <span class="req">*</span></label>
+      <select [(ngModel)]="assignCourierId">
+        @for (c of couriers(); track c.id) { <option [ngValue]="c.id">{{ c.fullName }} — {{ c.assignedZone || 'Toutes zones' }} ({{ c.phone }})</option> }
+      </select>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline" (click)="showAssign = false">Annuler</button>
+      <button type="button" class="btn btn-primary" (click)="submitAssign()">Confirmer l'affectation</button>
+    </div>
+  </div>
+</app-modal>
+
+<app-parcel-create-modal [open]="showCreate" [zones]="zones()" [addresses]="addresses()" [clients]="clients()"
+  (close)="showCreate = false" (created)="showCreate = false; load()" />
+<app-parcel-import-modal [open]="showImport" [clients]="clients()" (close)="showImport = false" (imported)="load()" />
+<app-parcel-detail-modal [parcel]="detail" (close)="detail = null" (labels)="labelParcels = [$event]; detail = null" />
+<app-parcel-label-modal [parcels]="labelParcels" [agency]="agencyValue" (close)="labelParcels = []" />

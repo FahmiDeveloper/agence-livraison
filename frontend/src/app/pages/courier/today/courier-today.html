@@ -1,0 +1,153 @@
+<div class="page-head between">
+  <div>
+    <h1>Ma tournée du jour</h1>
+    <div class="subtitle">Ramassages, livraisons et encaissements COD sur le terrain</div>
+  </div>
+  <div class="row">
+    <select class="scan-action-select" [(ngModel)]="scanAction" title="Action après scan">
+      <option value="PICKUP">Ramassage</option>
+      <option value="OUT_FOR_DELIVERY">Sortie dépôt</option>
+      <option value="RETURN_DEPOT">Restitution</option>
+      <option value="LOOKUP">Vérifier</option>
+    </select>
+    <button type="button" class="btn btn-primary" (click)="scanOpen = true">📷 Scanner un colis</button>
+  </div>
+</div>
+
+@if (wallet(); as w) {
+  <div class="wallet-card">
+    <div>
+      <div class="wallet-label">Portefeuille caisse — espèces à reverser</div>
+      <div class="wallet-amount">{{ money(w.expectedCashInHand) }}</div>
+      <div class="wallet-sub">{{ w.unReconciledDeliveredCount }} colis livré(s) non rapproché(s)</div>
+    </div>
+    <div class="wallet-stats">
+      <div><strong>{{ w.todayDeliveredCount }}</strong><span>livrés aujourd'hui</span></div>
+      <div><strong>{{ money(w.todayCollectedAmount) }}</strong><span>encaissé aujourd'hui</span></div>
+      <div><strong>{{ w.activeDeliveryCount }}</strong><span>en tournée</span></div>
+    </div>
+  </div>
+}
+
+@if (pickups().length) {
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-header"><div class="card-title">🚚 Ramassages qui vous sont assignés</div></div>
+    @for (pk of pickups(); track pk.id) {
+      <div class="pickup-row">
+        <div>
+          <strong>{{ pk.code }}</strong> — {{ pk.clientCompany || pk.clientName }}
+          <div class="small muted">{{ pk.addressText }}, {{ pk.cityGovernorate }} • {{ pk.parcelCount }} colis • {{ pk.requestedDate }}</div>
+        </div>
+        @if (pk.status !== 'COLLECTED' && pk.status !== 'CANCELLED') {
+          <button type="button" class="btn btn-navy btn-sm" (click)="collectPickup(pk)">✓ Confirmer la collecte</button>
+        } @else { <span class="badge badge-green">Collecté</span> }
+      </div>
+    }
+  </div>
+}
+
+<div class="card" style="margin-bottom:16px">
+  <div class="filters">
+    <div class="field"><label>Statut</label>
+      <select [(ngModel)]="filterStatus">
+        <option value="">Tous</option>
+        @for (st of statuses; track st) { <option [value]="st">{{ statusLabels[st] }}</option> }
+      </select>
+    </div>
+    <div class="field"><label>Zone / Ville</label>
+      <select [(ngModel)]="filterZone">
+        <option value="">Toutes mes zones</option>
+        @for (z of zones; track z) { <option [value]="z">{{ z }}</option> }
+      </select>
+    </div>
+    <button type="button" class="btn btn-outline" (click)="load()">↻ Actualiser</button>
+  </div>
+</div>
+
+@if (loading()) { <div class="card empty-state">Chargement de votre feuille de route…</div> }
+@else if (visible.length) {
+  <div class="courier-list">
+    @for (p of visible; track p.id) {
+      <div class="parcel-card card">
+        <div class="between">
+          <div>
+            <span class="mono" style="font-size:15px">{{ p.trackingCode }}</span>
+            @if (p.fragile) { <span class="badge badge-amber" style="margin-left:6px">⚠️ Fragile</span> }
+            @if (p.openable) { <span class="badge badge-sky" style="margin-left:6px">Ouvrable</span> }
+            <div class="small muted">{{ p.cityGovernorate }} • {{ p.zoneName }}</div>
+          </div>
+          <app-status-badge [status]="p.status" />
+        </div>
+
+        <div class="parcel-body">
+          <div><span class="muted small">DESTINATAIRE</span><strong>{{ p.recipientName }}</strong><div>{{ p.recipientPhone }}</div></div>
+          <div><span class="muted small">ADRESSE</span><div>{{ p.deliveryAddress }}</div></div>
+          <div><span class="muted small">COD À ENCAISSER</span><div class="cod">{{ money(p.codAmount) }}</div></div>
+        </div>
+
+        @if (p.rescheduledDate) { <div class="alert alert-warn" style="margin-bottom:10px">Livraison reportée au {{ p.rescheduledDate }}</div> }
+        @if (p.failureReason) { <div class="alert alert-error" style="margin-bottom:10px">Motif : {{ p.failureReason }}</div> }
+
+        <div class="between" style="gap:8px">
+          <div class="row" style="gap:6px">
+            <a class="btn btn-outline btn-sm" [href]="telHref(p.recipientPhone)">📞 Appeler</a>
+            <a class="btn btn-outline btn-sm" [href]="smsHref(p.recipientPhone, smsText(p))">💬 SMS</a>
+            <a class="btn btn-outline btn-sm" [href]="whatsappHref(p.recipientPhone, smsText(p))" target="_blank">WhatsApp</a>
+          </div>
+          <div class="row" style="gap:6px">
+            @if (p.status !== 'LIVRE' && p.status !== 'PAYE') {
+              <button type="button" class="btn btn-success btn-sm" (click)="openStatus(p, 'LIVRE')">✓ Livré</button>
+              <button type="button" class="btn btn-outline btn-sm" (click)="openStatus(p, 'REPORTE')">⏳ Reporter</button>
+              <button type="button" class="btn btn-outline btn-sm" (click)="openStatus(p, 'INJOIGNABLE')">Injoignable</button>
+              <button type="button" class="btn btn-danger btn-sm" (click)="openStatus(p, 'RETOUR_EN_COURS')">✕ Refusé</button>
+            } @else {
+              <span class="small muted">Clôturé — {{ dateTimeFR(p.deliveredAt) }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+} @else {
+  <div class="card empty-state"><div class="empty-icon">🛵</div><h3>Aucun colis assigné</h3><p>Ajustez les filtres ou scannez un colis à prendre en charge.</p></div>
+}
+
+<!-- Scan dialog -->
+<app-scan-dialog [open]="scanOpen" title="Scan code-barres / QR Code" (scanned)="onScanned($event)" (close)="scanOpen = false">
+</app-scan-dialog>
+
+<!-- Status update modal -->
+<app-modal [open]="!!target" [title]="'Résultat de livraison — ' + (target?.trackingCode || '')" (close)="target = null">
+  @if (target; as p) {
+    <div class="stack">
+      <div class="alert" [class]="actionStatus === 'LIVRE' ? 'alert-success' : actionStatus === 'RETOUR_EN_COURS' ? 'alert-error' : 'alert-info'">
+        <strong>{{ statusLabels[actionStatus] }}</strong> — {{ p.recipientName }} • COD {{ money(p.codAmount) }}
+      </div>
+      @if (actionStatus === 'REPORTE') {
+        <div class="field"><label>Nouvelle date de livraison <span class="req">*</span></label><input type="date" [(ngModel)]="actionDate" required /></div>
+      }
+      @if (actionStatus === 'RETOUR_EN_COURS') {
+        <div class="field"><label>Motif obligatoire (annulation / refus) <span class="req">*</span></label>
+          <select [(ngModel)]="actionReason">
+            <option value="">— Choisir un motif —</option>
+            <option value="Destinataire a refusé le colis">Destinataire a refusé le colis</option>
+            <option value="Commande annulée par l'expéditeur">Commande annulée par l'expéditeur</option>
+            <option value="Adresse erronée">Adresse erronée</option>
+            <option value="Colis endommagé">Colis endommagé</option>
+            <option value="Autre motif">Autre motif</option>
+          </select>
+        </div>
+        @if (actionReason === 'Autre motif') {
+          <div class="field"><label>Préciser le motif</label><input type="text" [(ngModel)]="actionReason" /></div>
+        }
+      }
+      <div class="field"><label>Note complémentaire</label><textarea [(ngModel)]="actionNote" placeholder="Optionnel"></textarea></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="target = null">Annuler</button>
+        <button type="button" class="btn btn-primary" [disabled]="saving" (click)="submitStatus()">
+          {{ saving ? 'Enregistrement…' : 'Confirmer le statut' }}
+        </button>
+      </div>
+    </div>
+  }
+</app-modal>

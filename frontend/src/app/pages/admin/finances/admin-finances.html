@@ -1,0 +1,168 @@
+<div class="page-head between">
+  <div><h1>Caisse & Facturation</h1><div class="subtitle">Rapprochement des encaissements livreurs et bordereaux de paiement expéditeurs</div></div>
+  <div class="row">
+    <button type="button" class="btn" [class.btn-primary]="tab === 'cash'" [class.btn-outline]="tab !== 'cash'" (click)="tab = 'cash'">💵 Caisse livreurs</button>
+    <button type="button" class="btn" [class.btn-primary]="tab === 'invoices'" [class.btn-outline]="tab !== 'invoices'" (click)="tab = 'invoices'">🧾 Factures clients</button>
+  </div>
+</div>
+
+@if (tab === 'cash') {
+  <div class="grid-3" style="margin-bottom:18px">
+    <app-kpi-card label="Espèces à rapprocher" [value]="money(summaryExpected())" icon="💵" [accent]="true" />
+    <app-kpi-card label="Livreurs actifs" [value]="summaries().length" icon="🛵" />
+    <app-kpi-card label="Rapprochements enregistrés" [value]="reconciliations().length" icon="✅" />
+  </div>
+
+  <div class="card" style="margin-bottom:18px">
+    <div class="card-header"><div class="card-title">Portefeuille par livreur</div><div class="card-sub">Contrôle entre colis Livrés et espèces remises au dépôt</div></div>
+    @if (summaries().length) {
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Livreur</th><th>Zone</th><th>Livrés non rapprochés</th><th>Espèces attendues</th><th>Livrés aujourd'hui</th><th>Encaissé aujourd'hui</th><th></th></tr></thead>
+          <tbody>
+            @for (c of summaries(); track c.courierId) {
+              <tr>
+                <td><strong>{{ c.courierName }}</strong><div class="small muted">{{ c.courierPhone }}</div></td>
+                <td>{{ c.assignedZone || '—' }}</td>
+                <td>{{ c.unReconciledDeliveredCount }}</td>
+                <td><strong>{{ money(c.expectedCashInHand) }}</strong></td>
+                <td>{{ c.todayDeliveredCount }}</td>
+                <td>{{ money(c.todayCollectedAmount) }}</td>
+                <td><button type="button" class="btn btn-primary btn-sm" [disabled]="!c.unReconciledDeliveredCount" (click)="openRecon(c)">Rapprocher</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <div class="empty-state"><div class="empty-icon">💵</div><h3>Aucun livreur actif</h3></div> }
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Historique des rapprochements</div></div>
+    @if (reconciliations().length) {
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Référence</th><th>Date</th><th>Livreur</th><th>Agent</th><th>Colis</th><th>Attendu</th><th>Remis</th><th>Écart</th><th>Statut</th></tr></thead>
+          <tbody>
+            @for (r of reconciliations(); track r.id) {
+              <tr>
+                <td class="mono">{{ r.reference }}</td><td>{{ r.reconciliationDate }}</td>
+                <td>{{ r.courierName }}</td><td>{{ r.agentName }}</td><td>{{ r.parcelCount }}</td>
+                <td>{{ money(r.expectedAmount) }}</td><td>{{ money(r.remittedAmount) }}</td>
+                <td [class.text-red]="r.discrepancyAmount !== 0">{{ money(r.discrepancyAmount) }}</td>
+                <td><span class="badge" [class]="r.status === 'BALANCED' ? 'badge-green' : 'badge-red'">{{ reconciliationLabels[r.status] }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <div class="empty-state">Aucun rapprochement enregistré</div> }
+  </div>
+} @else {
+  <div class="grid-3" style="margin-bottom:18px">
+    <app-kpi-card label="Net à reverser aux clients" [value]="money(totalNetPayable())" icon="💰" [accent]="true" />
+    <app-kpi-card label="Factures émises" [value]="invoices().length" icon="🧾" />
+    <app-kpi-card label="Clients expéditeurs" [value]="balances().length" icon="🏪" />
+  </div>
+
+  <div class="card" style="margin-bottom:18px">
+    <div class="card-header">
+      <div><div class="card-title">Soldes clients & génération de factures</div><div class="card-sub">COD encaissé − frais de livraison et de retour</div></div>
+      <button type="button" class="btn btn-primary btn-sm" (click)="showInvoice = true">+ Générer une facture</button>
+    </div>
+    @if (balances().length) {
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Client</th><th>RIB</th><th>Livrés</th><th>Retours</th><th>COD</th><th>Frais livraison</th><th>Frais retour</th><th>Net à payer</th><th>Déjà payé</th></tr></thead>
+          <tbody>
+            @for (b of balances(); track b.clientId) {
+              <tr>
+                <td><strong>{{ b.companyName || b.clientName }}</strong><div class="small muted">{{ b.clientName }}</div></td>
+                <td class="small mono">{{ b.rib || '—' }}</td>
+                <td>{{ b.pendingDeliveredCount }}</td><td>{{ b.pendingReturnedCount }}</td>
+                <td>{{ money(b.pendingCodTotal) }}</td>
+                <td class="text-red">− {{ money(b.pendingDeliveryFees) }}</td>
+                <td class="text-red">− {{ money(b.pendingReturnFees) }}</td>
+                <td><strong>{{ money(b.pendingNetPayable) }}</strong></td>
+                <td class="text-green">{{ money(b.totalAlreadyPaid) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <div class="empty-state">Aucun solde client</div> }
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Factures & bordereaux de paiement</div></div>
+    @if (invoices().length) {
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>N°</th><th>Client</th><th>Période</th><th>COD</th><th>Frais</th><th>Net</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (i of invoices(); track i.id) {
+              <tr>
+                <td class="mono">{{ i.invoiceNumber }}</td>
+                <td>{{ i.clientCompany || i.clientName }}</td>
+                <td>{{ dateFR(i.periodStart) }} → {{ dateFR(i.periodEnd) }}</td>
+                <td>{{ money(i.totalCodCollected) }}</td>
+                <td class="text-red">− {{ money(i.totalDeliveryFees + i.totalReturnFees) }}</td>
+                <td><strong>{{ money(i.netPayable) }}</strong></td>
+                <td><span class="badge" [class]="i.status === 'PAID' ? 'badge-green' : 'badge-amber'">{{ invoiceLabels[i.status] }}</span></td>
+                <td>
+                  <div class="actions-cell">
+                    <button type="button" class="btn btn-outline btn-sm" (click)="download(i.id, i.invoiceNumber)">⬇ PDF</button>
+                    @if (i.status !== 'PAID' && auth.hasRole('ADMIN')) {
+                      <button type="button" class="btn btn-success btn-sm" (click)="markPaid(i)">Marquer payée</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <div class="empty-state">Aucune facture</div> }
+  </div>
+}
+
+<!-- Reconciliation modal -->
+<app-modal [open]="!!cashTarget" [title]="'Rapprochement — ' + (cashTarget?.courierName || '')" (close)="cashTarget = null">
+  @if (cashTarget; as c) {
+    <div class="stack">
+      <div class="alert alert-info">{{ c.unReconciledDeliveredCount }} colis livré(s) • Montant attendu : <strong>{{ money(c.expectedCashInHand) }}</strong></div>
+      <div class="field"><label>Espèces remises au dépôt (DT) <span class="req">*</span></label>
+        <input type="number" step="0.001" min="0" [(ngModel)]="remittedAmount" />
+      </div>
+      @if (remittedAmount !== toNumber(c.expectedCashInHand)) {
+        <div class="alert alert-warn">Écart : {{ money(remittedAmount - toNumber(c.expectedCashInHand)) }}</div>
+      }
+      <div class="field"><label>Notes</label><textarea [(ngModel)]="reconNotes"></textarea></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="cashTarget = null">Annuler</button>
+        <button type="button" class="btn btn-primary" (click)="submitRecon()">Valider le rapprochement</button>
+      </div>
+    </div>
+  }
+</app-modal>
+
+<!-- Invoice generation modal -->
+<app-modal [open]="showInvoice" title="Générer une facture / bordereau de paiement" (close)="showInvoice = false">
+  <div class="stack">
+    <div class="field"><label>Client expéditeur <span class="req">*</span></label>
+      <select [(ngModel)]="invoiceForm.clientId">
+        <option [ngValue]="null">— Choisir un client —</option>
+        @for (c of clients(); track c.id) { <option [ngValue]="c.id">{{ c.companyName || c.fullName }}</option> }
+      </select>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>Début de période</label><input type="date" [(ngModel)]="invoiceForm.periodStart" /></div>
+      <div class="field"><label>Fin de période</label><input type="date" [(ngModel)]="invoiceForm.periodEnd" /></div>
+    </div>
+    <div class="field"><label>Notes</label><textarea [(ngModel)]="invoiceForm.notes"></textarea></div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline" (click)="showInvoice = false">Annuler</button>
+      <button type="button" class="btn btn-primary" (click)="generateInvoice()">Générer la facture</button>
+    </div>
+  </div>
+</app-modal>

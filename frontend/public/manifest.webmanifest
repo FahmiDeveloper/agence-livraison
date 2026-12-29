@@ -1,0 +1,13 @@
+{
+  "name": "ColisFlow — Application Livreur & Agence",
+  "short_name": "ColisFlow",
+  "description": "Suivi des colis, tournées livreurs et gestion d'agence de livraison",
+  "start_url": "/courier/today",
+  "display": "standalone",
+  "background_color": "#0b1b32",
+  "theme_color": "#0b1b32",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

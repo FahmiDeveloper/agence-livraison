@@ -1,0 +1,47 @@
+<div class="app-shell" [class.courier-mode]="auth.user()?.role === 'LIVREUR'">
+  @if (mobileOpen()) { <div class="sidebar-overlay" (click)="closeMobile()"></div> }
+
+  <aside class="sidebar" [class.open]="mobileOpen()">
+    <div class="brand" routerLink="/" (click)="closeMobile()">
+      <div class="brand-mark">CF</div>
+      <div>
+        <div class="brand-name">ColisFlow</div>
+        <div class="brand-sub">Agence de Livraison</div>
+      </div>
+    </div>
+
+    <div class="space-pill">{{ spaceTitle() }}</div>
+
+    <nav class="side-nav">
+      @for (item of nav(); track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" (click)="closeMobile()">
+          <span class="nav-icon">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <a routerLink="/track" (click)="closeMobile()" class="track-link">🔍 Suivi public d'un colis</a>
+      <button type="button" class="logout-btn" (click)="logout()">↪ Déconnexion</button>
+    </div>
+  </aside>
+
+  <div class="main-column">
+    <header class="topbar">
+      <button type="button" class="mobile-toggle" (click)="toggleMobile()" aria-label="Menu">☰</button>
+      <div class="topbar-title">
+        <span class="topbar-hello">Bonjour, {{ auth.user()?.fullName }}</span>
+        <span class="topbar-role">{{ auth.user()?.companyName || spaceTitle() }}</span>
+      </div>
+      <div class="topbar-actions">
+        <a routerLink="/track" class="btn btn-ghost btn-sm">🔍 Suivi</a>
+        <div class="avatar" [title]="auth.user()?.email">{{ avatar() }}</div>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

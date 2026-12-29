@@ -1,0 +1,25 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "ColisFlow Backend (Spring Boot)",
+      "request": "launch",
+      "mainClass": "com.colisflow.ColisFlowApplication",
+      "projectName": "colisflow-backend",
+      "cwd": "${workspaceFolder}/backend",
+      "env": {
+        "DB_URL": "jdbc:postgresql://localhost:5432/colisflow_db",
+        "DB_USERNAME": "postgres",
+        "DB_PASSWORD": "postgres"
+      }
+    },
+    {
+      "type": "chrome",
+      "name": "ColisFlow Frontend (Angular :4200)",
+      "request": "launch",
+      "url": "http://localhost:4200",
+      "webRoot": "${workspaceFolder}/frontend/src"
+    }
+  ]
+}

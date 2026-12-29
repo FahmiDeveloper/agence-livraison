@@ -1,0 +1,89 @@
+<div class="page-head between">
+  <div>
+    <h1>Tableau de bord expéditeur</h1>
+    <div class="subtitle">Vue d'ensemble de vos envois, livraisons et encaissements</div>
+  </div>
+  <div class="row">
+    <a routerLink="/client/parcels" class="btn btn-primary">+ Créer un colis</a>
+    <a routerLink="/client/pickups" class="btn btn-outline">🚚 Demander un ramassage</a>
+  </div>
+</div>
+
+@if (stats(); as s) {
+  <div class="grid-4" style="margin-bottom:18px">
+    <app-kpi-card label="Total colis" [value]="s.totalParcels" icon="📦" />
+    <app-kpi-card label="Livrés" [value]="s.deliveredParcels" icon="✅" [hint]="s.deliverySuccessRate + '% de réussite'" />
+    <app-kpi-card label="En cours / en transit" [value]="s.inTransitParcels" icon="🚚" />
+    <app-kpi-card label="Solde net à recevoir" [value]="money(s.pendingNetPayable)" icon="💰" [accent]="true" />
+  </div>
+
+  <div class="grid-2" style="margin-bottom:18px">
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Répartition des statuts</div><div class="card-sub">Cycle de vie de vos colis</div></div></div>
+      @for (st of order; track st) {
+        @if (s.statusBreakdown[st]) {
+          <div class="bar-row">
+            <span>{{ labels[st] }}</span>
+            <div class="bar-track"><div class="bar-fill" [style.width.%]="(s.statusBreakdown[st] / maxCount(s)) * 100"></div></div>
+            <strong class="text-right">{{ s.statusBreakdown[st] }}</strong>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div><div class="card-title">Suivi financier</div><div class="card-sub">Encaissements COD & frais</div></div>
+        <a routerLink="/client/finances" class="btn btn-ghost btn-sm">Détails →</a>
+      </div>
+      <div class="fin-row"><span>COD en attente</span><strong>{{ money(s.pendingCodBalance) }}</strong></div>
+      <div class="fin-row"><span>Frais de livraison & retour</span><strong class="text-red">− {{ money(s.totalFeesPending) }}</strong></div>
+      <div class="fin-row fin-total"><span>Net à vous reverser</span><strong>{{ money(s.pendingNetPayable) }}</strong></div>
+      <div class="fin-row"><span>Déjà reversé</span><strong class="text-green">{{ money(s.totalPaidOut) }}</strong></div>
+      <div class="fin-row"><span>Reportés</span><strong class="text-amber">{{ s.postponedParcels }}</strong></div>
+      <div class="fin-row"><span>Retournés</span><strong class="text-red">{{ s.returnedParcels }}</strong></div>
+    </div>
+  </div>
+
+  @if (s.dailyTrend.length) {
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-header"><div class="card-title">Activité des 7 derniers jours</div></div>
+      <div class="trend">
+        @for (d of s.dailyTrend; track d.date) {
+          <div class="trend-col" [title]="d.date + ' : ' + d.created + ' créés, ' + d.delivered + ' livrés'">
+            <div class="trend-bars">
+              <div class="trend-bar created" [style.height.%]="(d.created / maxTrend(s)) * 100"></div>
+              <div class="trend-bar delivered" [style.height.%]="(d.delivered / maxTrend(s)) * 100"></div>
+            </div>
+            <span class="trend-label">{{ d.date.slice(5) }}</span>
+          </div>
+        }
+      </div>
+      <div class="row small muted" style="margin-top:10px"><span class="legend created"></span> Créés <span class="legend delivered"></span> Livrés</div>
+    </div>
+  }
+}
+
+<div class="card">
+  <div class="card-header"><div class="card-title">Colis récents</div><a routerLink="/client/parcels" class="btn btn-ghost btn-sm">Voir tout →</a></div>
+  @if (recent().length) {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>N° de suivi</th><th>Destinataire</th><th>Destination</th><th>COD</th><th>Statut</th><th>Créé le</th></tr></thead>
+        <tbody>
+          @for (p of recent(); track p.id) {
+            <tr>
+              <td class="mono">{{ p.trackingCode }}</td>
+              <td>{{ p.recipientName }}</td>
+              <td>{{ p.cityGovernorate }}</td>
+              <td>{{ money(p.codAmount) }}</td>
+              <td><app-status-badge [status]="p.status" /></td>
+              <td class="muted">{{ dateTimeFR(p.createdAt) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty-state"><div class="empty-icon">📦</div><h3>Aucun colis pour le moment</h3><p>Créez votre premier colis ou importez un lot CSV / Excel.</p></div>
+  }
+</div>

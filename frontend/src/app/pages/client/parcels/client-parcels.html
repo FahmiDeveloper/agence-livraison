@@ -1,0 +1,114 @@
+<div class="page-head between">
+  <div>
+    <h1>Mes colis</h1>
+    <div class="subtitle">Créez, étiquetez et suivez vos expéditions en temps réel</div>
+  </div>
+  <div class="row">
+    <button type="button" class="btn btn-outline" (click)="showImport = true">📥 Import en masse</button>
+    <button type="button" class="btn btn-primary" (click)="showCreate = true">+ Nouveau colis</button>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:16px">
+  <div class="filters">
+    <div class="field"><label>Rechercher</label><input type="text" [(ngModel)]="search" (keyup.enter)="load()" placeholder="N° suivi, destinataire, ville…" /></div>
+    <div class="field"><label>Statut</label>
+      <select [(ngModel)]="filterStatus" (change)="load()">
+        <option value="">Tous les statuts</option>
+        @for (st of statuses; track st) { <option [value]="st">{{ statusLabels[st] }}</option> }
+      </select>
+    </div>
+    <div class="field"><label>Zone</label>
+      <select [(ngModel)]="filterZone" (change)="load()">
+        <option value="">Toutes les zones</option>
+        @for (z of zones(); track z.id) { <option [ngValue]="z.id">{{ z.name }}</option> }
+      </select>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="load()">Filtrer</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div><div class="card-title">{{ filtered.length }} colis</div><div class="card-sub">Cochez des colis pour imprimer les bordereaux ou demander un ramassage</div></div>
+    <div class="row">
+      <button type="button" class="btn btn-outline btn-sm" (click)="printLabels()" [disabled]="!selected.size">🖨️ Bordereaux ({{ selected.size }})</button>
+      <button type="button" class="btn btn-navy btn-sm" (click)="openPickup()">🚚 Demander un ramassage</button>
+    </div>
+  </div>
+
+  @if (loading()) { <div class="empty-state">Chargement…</div> }
+  @else if (filtered.length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px"><input type="checkbox" [checked]="selected.size === filtered.length && filtered.length > 0" (change)="toggleAll()" /></th>
+            <th>N° de suivi</th><th>Destinataire</th><th>Destination</th><th>COD</th>
+            <th>Frais</th><th>Statut</th><th>Créé le</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of filtered; track p.id) {
+            <tr>
+              <td><input type="checkbox" [checked]="selected.has(p.id)" (change)="toggle(p.id)" /></td>
+              <td class="mono">{{ p.trackingCode }}</td>
+              <td><strong>{{ p.recipientName }}</strong><div class="small muted">{{ p.recipientPhone }}</div></td>
+              <td>{{ p.cityGovernorate }}<div class="small muted">{{ p.zoneName }}</div></td>
+              <td>{{ money(p.codAmount) }}</td>
+              <td class="small muted">{{ money(p.deliveryFee) }}</td>
+              <td><app-status-badge [status]="p.status" /></td>
+              <td class="muted small nowrap">{{ dateTimeFR(p.createdAt) }}</td>
+              <td>
+                <div class="actions-cell">
+                  <button type="button" class="btn btn-outline btn-sm" (click)="detail = p">Détails</button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="printLabels(p)" title="Bordereau">🖨️</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <div class="empty-icon">📦</div>
+      <h3>Aucun colis trouvé</h3>
+      <p>Ajustez vos filtres ou créez un nouveau colis.</p>
+      <button type="button" class="btn btn-primary" (click)="showCreate = true">+ Créer un colis</button>
+    </div>
+  }
+</div>
+
+<app-parcel-create-modal [open]="showCreate" [zones]="zones()" [addresses]="addresses()"
+  (close)="showCreate = false" (created)="showCreate = false; load()" />
+
+<app-parcel-import-modal [open]="showImport" (close)="showImport = false" (imported)="load()" />
+
+<app-parcel-detail-modal [parcel]="detail" (close)="detail = null" (labels)="labelParcels = [$event]; detail = null" />
+
+<app-parcel-label-modal [parcels]="labelParcels" [agency]="agencyValue"
+  (close)="labelParcels = []" />
+
+<app-modal [open]="showPickup" title="Demander un ramassage" (close)="showPickup = false">
+  <form (ngSubmit)="submitPickup()" class="stack">
+    <div class="field">
+      <label>Adresse de ramassage</label>
+      <select [(ngModel)]="pickupForm.pickupAddressId" name="pickupAddressId">
+        <option [ngValue]="null">— Adresse par défaut —</option>
+        @for (a of addresses(); track a.id) {
+          <option [ngValue]="a.id">{{ a.label }} — {{ a.address }}, {{ a.cityGovernorate }}</option>
+        }
+      </select>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label>Date souhaitée <span class="req">*</span></label><input type="date" [(ngModel)]="pickupForm.requestedDate" name="requestedDate" required /></div>
+      <div class="field"><label>Nombre de colis prêts</label><input type="number" min="1" [(ngModel)]="pickupForm.parcelCount" name="parcelCount" /></div>
+    </div>
+    <div class="field"><label>Notes pour le livreur</label><textarea [(ngModel)]="pickupForm.notes" name="notes"></textarea></div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-outline" (click)="showPickup = false">Annuler</button>
+      <button type="submit" class="btn btn-primary">Envoyer la demande</button>
+    </div>
+  </form>
+</app-modal>

@@ -1,0 +1,225 @@
+<div class="public-page">
+  <!-- Glass Sticky Navigation -->
+  <header class="pub-nav">
+    <a routerLink="/track" class="pub-brand">
+      <div class="pub-mark">CF</div>
+      <div>
+        <strong>ColisFlow</strong>
+        <span>{{ agency()?.name || 'Agence de Livraison Express' }}</span>
+      </div>
+    </a>
+    <nav class="pub-links">
+      <a href="#fonctionnalites" class="pub-link">Fonctionnalités</a>
+      <a href="#comment" class="pub-link">Comment ça marche</a>
+      <a href="#solutions" class="pub-link">Solutions</a>
+    </nav>
+    <div class="row">
+      @if (auth.isLoggedIn()) {
+        <a [routerLink]="auth.homeRoute()" class="btn btn-primary btn-sm">Mon espace →</a>
+      } @else {
+        <a routerLink="/login" class="btn pub-btn-ghost btn-sm">Connexion</a>
+        <a routerLink="/register" class="btn pub-btn-cta btn-sm">Devenir expéditeur</a>
+      }
+    </div>
+  </header>
+
+  <!-- Hero Section with Mesh Glow & Floating Live Tracking -->
+  <section class="hero">
+    <div class="hero-grid-bg"></div>
+    <div class="hero-orb orb-1"></div>
+    <div class="hero-orb orb-2"></div>
+    <div class="hero-inner">
+      <div class="hero-badge">
+        <span class="pulse-dot"></span>
+        Suivi temps réel &amp; gestion COD nouvelle génération
+      </div>
+      <h1>
+        Livrez plus vite,<br>
+        <span class="gradient-text">suivez chaque colis</span> en direct.
+      </h1>
+      <p class="hero-lead">
+        La plateforme tout-en-un qui connecte expéditeurs, livreurs et hub logistique : scan QR/code-barres instantané, encaissements espèces fiabilisés et suivi client transparent.
+      </p>
+
+      <form class="search-bar" (ngSubmit)="track()">
+        <span class="search-icon">🔍</span>
+        <input type="text" [(ngModel)]="code" name="code" placeholder="Entrez votre numéro (ex. CF-2026-000101)" required autocomplete="off" />
+        <button type="submit" class="btn btn-primary" [disabled]="loading()">
+          {{ loading() ? 'Recherche…' : 'Suivre mon colis' }}
+        </button>
+      </form>
+
+      <div class="demo-pills">
+        <span class="demo-pills-label">Essayer un suivi :</span>
+        @for (d of demoCodes; track d) {
+          <button type="button" class="demo-pill" (click)="tryDemo(d)">{{ d }}</button>
+        }
+      </div>
+
+      <!-- Trust Metrics Strip -->
+      <div class="hero-metrics">
+        <div class="metric-item">
+          <strong>98,4%</strong>
+          <span>Taux de livraison</span>
+        </div>
+        <div class="metric-sep"></div>
+        <div class="metric-item">
+          <strong>24h</strong>
+          <span>Délai moyen express</span>
+        </div>
+        <div class="metric-sep"></div>
+        <div class="metric-item">
+          <strong>100%</strong>
+          <span>Traçabilité QR &amp; COD</span>
+        </div>
+        <div class="metric-sep"></div>
+        <div class="metric-item">
+          <strong>24/7</strong>
+          <span>Portail autonome</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Tracking Result / Showcase -->
+  <main class="pub-main">
+    @if (error()) {
+      <div class="alert alert-error track-alert">
+        <span>⚠️ {{ error() }}</span>
+      </div>
+    }
+
+    @if (result(); as r) {
+      <div class="tracking-card card">
+        <div class="tracking-top between">
+          <div>
+            <div class="muted small" style="letter-spacing:0.6px;font-weight:700">NUMÉRO DE SUIVI</div>
+            <div class="mono tracking-code-lg">{{ r.trackingCode }}</div>
+            <div class="small muted">Expédié par <strong>{{ r.senderDisplayName }}</strong> • Destination : <strong>{{ r.cityGovernorate }}</strong></div>
+          </div>
+          <div class="row">
+            <app-status-badge [status]="r.status" />
+            <button type="button" class="btn btn-outline btn-sm" (click)="result.set(null)">Nouvelle recherche</button>
+          </div>
+        </div>
+
+        <!-- Visual Horizontal Progress Stepper -->
+        @if (!isReturnStatus(r.status)) {
+          <div class="stepper">
+            @for (st of steps; track st.key; let i = $index) {
+              <div class="step" [class.done]="i < stepIndex(r.status)" [class.current]="i === stepIndex(r.status)">
+                <div class="step-circle">
+                  @if (i < stepIndex(r.status)) { ✓ } @else { {{ st.icon }} }
+                </div>
+                <div class="step-label">{{ st.label }}</div>
+              </div>
+              @if (i < steps.length - 1) {
+                <div class="step-line" [class.done]="i < stepIndex(r.status)"></div>
+              }
+            }
+          </div>
+        } @else {
+          <div class="alert alert-error" style="margin: 18px 0">
+            ↩️ Ce colis fait actuellement l'objet d'un processus de retour ({{ r.statusLabel }}).
+          </div>
+        }
+
+        <div class="track-grid">
+          <div class="track-info">
+            <div class="info-tile"><span class="muted">Expéditeur</span><strong>{{ r.senderDisplayName }}</strong></div>
+            <div class="info-tile"><span class="muted">Destination</span><strong>{{ r.cityGovernorate }}</strong></div>
+            <div class="info-tile info-cod"><span class="muted">Montant à encaisser (COD)</span><strong>{{ money(r.codAmount) }}</strong></div>
+            <div class="info-tile"><span class="muted">Créé le</span><strong>{{ dateTimeFR(r.createdAt) }}</strong></div>
+            @if (r.deliveredAt) {
+              <div class="info-tile"><span class="muted">Livré le</span><strong class="text-green">{{ dateTimeFR(r.deliveredAt) }}</strong></div>
+            }
+            @if (r.rescheduledDate) {
+              <div class="info-tile"><span class="muted">Reporté au</span><strong class="text-amber">{{ r.rescheduledDate }}</strong></div>
+            }
+            @if (r.fragile || r.openable) {
+              <div class="row" style="margin-top:4px">
+                @if (r.fragile) { <span class="badge badge-amber">⚠️ Fragile</span> }
+                @if (r.openable) { <span class="badge badge-sky">📦 Ouvrable</span> }
+              </div>
+            }
+          </div>
+
+          <div class="track-timeline">
+            <h3>Historique détaillé &amp; horodaté</h3>
+            <ul class="timeline">
+              @for (ev of r.events; track $index) {
+                <li>
+                  <div class="tl-head">
+                    <strong>{{ ev.statusLabel }}</strong>
+                    <span class="tl-meta">{{ dateTimeFR(ev.timestamp) }}</span>
+                  </div>
+                  @if (ev.location) { <div class="tl-meta">📍 {{ ev.location }}</div> }
+                  @if (ev.note) { <div class="tl-note">{{ ev.note }}</div> }
+                  @if (ev.rescheduledDate) { <div class="tl-note text-amber">📅 Nouvelle date : {{ ev.rescheduledDate }}</div> }
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    } @else if (!loading()) {
+      <!-- Features Showcase -->
+      <section id="fonctionnalites" class="showcase-grid">
+        <div class="showcase-card">
+          <div class="sc-icon sc-blue">📦</div>
+          <h3>Expédition rapide &amp; import Excel</h3>
+          <p>Créez vos colis à l'unité ou importez des centaines de commandes via Excel / CSV avec bordereaux code-barres &amp; QR prêts à imprimer (A4 ou thermique).</p>
+        </div>
+        <div class="showcase-card">
+          <div class="sc-icon sc-cyan">📱</div>
+          <h3>Application mobile livreur (PWA)</h3>
+          <p>Tournées optimisées par zone, scan caméra instantané, appel / SMS / WhatsApp en un clic et portefeuille espèces calculé en temps réel.</p>
+        </div>
+        <div class="showcase-card">
+          <div class="sc-icon sc-indigo">💰</div>
+          <h3>COD, caisse &amp; facturation PDF</h3>
+          <p>Rapprochement automatique des caisses livreurs, tarifs VIP par client et génération instantanée des bordereaux de paiement PDF.</p>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section id="comment" class="how-section">
+        <div class="section-head">
+          <span class="section-kicker">PROCESSUS FLUIDE</span>
+          <h2>Comment fonctionne ColisFlow ?</h2>
+          <p>Un workflow digitalisé et audité à chaque étape, du clic expéditeur jusqu'au virement.</p>
+        </div>
+        <div class="how-grid">
+          <div class="how-card"><span class="how-num">01</span><h4>Créez &amp; étiquetez</h4><p>Enregistrez vos colis en ligne et imprimez automatiquement vos bordereaux QR / CODE128.</p></div>
+          <div class="how-card"><span class="how-num">02</span><h4>Ramassage express</h4><p>Déclenchez un pick-up en un clic ; notre livreur scanne et collecte vos colis à l'adresse choisie.</p></div>
+          <div class="how-card"><span class="how-num">03</span><h4>Tri &amp; livraison</h4><p>Scan en rafale au dépôt, dispatching par zone et livraison rapide avec suivi SMS/WhatsApp.</p></div>
+          <div class="how-card"><span class="how-num">04</span><h4>Règlement transparent</h4><p>Consultez votre solde COD net en direct et téléchargez vos factures et preuves de virement.</p></div>
+        </div>
+      </section>
+
+      <!-- Solutions / Roles Band -->
+      <section id="solutions" class="cta-banner">
+        <div class="cta-copy">
+          <span class="section-kicker kicker-light">PRÊT À DÉMARRER ?</span>
+          <h2>Propulsez votre activité e-commerce avec un partenaire logistique moderne.</h2>
+          <p>Accédez à votre portail expéditeur, testez le back-office dispatch ou l'interface terrain livreur en quelques secondes.</p>
+        </div>
+        <div class="cta-actions">
+          <a routerLink="/register" class="btn pub-btn-cta">Créer un compte expéditeur</a>
+          <a routerLink="/login" class="btn pub-btn-outline-light">Explorer la démo →</a>
+        </div>
+      </section>
+    }
+  </main>
+
+  <footer class="pub-footer">
+    <div class="footer-brand">
+      <div class="pub-mark sm">CF</div>
+      <span><strong>{{ agency()?.name || 'ColisFlow Express' }}</strong> • {{ agency()?.address || 'Centre Urbain Nord, Tunis' }} • {{ agency()?.phone || '+216 71 000 000' }}</span>
+    </div>
+    <div class="row">
+      <span class="muted">{{ agency()?.email || 'contact@colisflow.tn' }}</span>
+      <a routerLink="/login">Accès portail pro →</a>
+    </div>
+  </footer>
+</div>
