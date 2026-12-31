@@ -75,13 +75,13 @@ import { errorMessage } from '../../core/utils';
       position: relative;
       overflow: hidden;
       min-height: 100vh;
-      background: linear-gradient(155deg, #070d20 0%, #0d1d42 52%, #0c355c 100%);
+      background: linear-gradient(155deg, #102b28 0%, #16423e 52%, #0f5f5a 100%);
       padding: 28px 20px 56px;
     }
     .reg-glow {
       position: absolute; top: -120px; left: 50%; transform: translateX(-50%);
       width: 720px; height: 420px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(37, 99, 235, 0.35), transparent 70%);
+      background: radial-gradient(circle, rgba(15, 118, 110, 0.35), transparent 70%);
       filter: blur(60px); pointer-events: none;
     }
     .reg-top { position: relative; z-index: 2; max-width: 820px; margin: 0 auto 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -90,16 +90,16 @@ import { errorMessage } from '../../core/utils';
     .brand span { font-size: 11px; color: #94a3b8; }
     .brand-mark {
       width: 38px; height: 38px; border-radius: 11px;
-      background: linear-gradient(135deg, #06b6d4, #2563eb, #4f46e5);
+      background: linear-gradient(135deg, #14a089, #0f766e, #149383);
       display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 15px;
-      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.42);
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.42);
     }
     .reg-btn-ghost { color: #e2e8f0; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); }
     .reg-btn-ghost:hover { background: rgba(255,255,255,0.16); color: #fff; }
     .reg-card { position: relative; z-index: 2; max-width: 820px; margin: 0 auto; padding: 34px 38px; border-radius: 20px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.34); }
     .kicker {
       display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px;
-      color: var(--primary); background: var(--primary-soft); border: 1px solid #bfdbfe;
+      color: var(--primary); background: var(--primary-soft); border: 1px solid #bfe5e0;
       padding: 4px 10px; border-radius: 99px; margin-bottom: 10px;
     }
     .reg-head h1 { font-size: 28px; margin-bottom: 5px; }

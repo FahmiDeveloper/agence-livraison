@@ -93,7 +93,7 @@ import { errorMessage } from '../../core/utils';
     .auth-hero {
       position: relative;
       overflow: hidden;
-      background: linear-gradient(155deg, #070d20 0%, #0d1d42 52%, #0c355c 100%);
+      background: linear-gradient(155deg, #102b28 0%, #16423e 52%, #0f5f5a 100%);
       color: #fff;
       padding: 56px 64px;
       display: flex;
@@ -108,7 +108,7 @@ import { errorMessage } from '../../core/utils';
     }
     .hero-glow {
       position: absolute; top: -100px; right: -80px; width: 420px; height: 420px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(6, 182, 212, 0.34), transparent 65%);
+      background: radial-gradient(circle, rgba(20, 160, 137, 0.34), transparent 65%);
       filter: blur(45px);
       pointer-events: none;
     }
@@ -116,14 +116,14 @@ import { errorMessage } from '../../core/utils';
     .hero-brand { display: flex; align-items: center; gap: 13px; text-decoration: none; color: #fff; }
     .hero-mark {
       width: 48px; height: 48px; border-radius: 13px;
-      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 55%, #4f46e5 100%);
+      background: linear-gradient(135deg, #14a089 0%, #0f766e 55%, #149383 100%);
       display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 18px;
-      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.45);
+      box-shadow: 0 10px 26px rgba(15, 118, 110, 0.45);
     }
     .hero-brand h1 { font-size: 24px; color: #fff; }
     .hero-brand p { font-size: 12px; color: #94a3b8; }
     .auth-hero h2 { font-size: 36px; line-height: 1.15; font-weight: 800; color: #fff; }
-    .hl { background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hl { background: linear-gradient(90deg, #7dd9cd, #818cf8); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .hero-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 13px; font-size: 14px; color: #cbd5e1; }
     .hero-list li { display: flex; align-items: center; gap: 12px; }
     .li-icon {
@@ -139,8 +139,8 @@ import { errorMessage } from '../../core/utils';
     .hero-stats div { display: flex; flex-direction: column; }
     .hero-stats strong { font-family: var(--font-display); font-size: 20px; color: #fff; }
     .hero-stats span { font-size: 11px; color: #94a3b8; }
-    .hero-link { color: #7dd3fc; font-weight: 600; text-decoration: none; align-self: flex-start; font-size: 14px; }
-    .hero-link:hover { color: #bae6fd; }
+    .hero-link { color: #9fe8de; font-weight: 600; text-decoration: none; align-self: flex-start; font-size: 14px; }
+    .hero-link:hover { color: #cfeeea; }
 
     .auth-side { display: flex; align-items: center; justify-content: center; padding: 36px 24px; }
     .auth-card {
@@ -154,7 +154,7 @@ import { errorMessage } from '../../core/utils';
     }
     .kicker {
       display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px;
-      color: var(--primary); background: var(--primary-soft); border: 1px solid #bfdbfe;
+      color: var(--primary); background: var(--primary-soft); border: 1px solid #bfe5e0;
       padding: 4px 10px; border-radius: 99px; margin-bottom: 10px;
     }
     .card-head h2 { font-size: 27px; margin-bottom: 4px; }
@@ -169,7 +169,7 @@ import { errorMessage } from '../../core/utils';
       border: 1px solid var(--border); background: #fff; border-radius: 10px;
       padding: 8px 10px; cursor: pointer; transition: all 0.15s; font-family: var(--font-body);
     }
-    .demo-btn:hover { border-color: #93c5fd; background: #eff6ff; transform: translateY(-1px); }
+    .demo-btn:hover { border-color: #8fd6ca; background: #ecf8f6; transform: translateY(-1px); }
     .demo-btn strong { display: block; font-size: 12px; color: var(--ink); line-height: 1.2; }
     .demo-btn small { display: block; font-size: 10.5px; color: var(--muted); }
     .demo-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
@@ -197,9 +197,9 @@ export class LoginComponent {
   readonly error = signal('');
 
   readonly demos = [
-    { label: 'Administrateur', sub: 'Back-office & finance', email: 'admin@colisflow.tn', color: '#4f46e5' },
-    { label: 'Agent Dispatch', sub: 'Hub & tournées', email: 'agent@colisflow.tn', color: '#06b6d4' },
-    { label: 'Livreur', sub: 'App mobile PWA', email: 'livreur@colisflow.tn', color: '#f97316' },
+    { label: 'Administrateur', sub: 'Back-office & finance', email: 'admin@colisflow.tn', color: '#149383' },
+    { label: 'Agent Dispatch', sub: 'Hub & tournées', email: 'agent@colisflow.tn', color: '#14a089' },
+    { label: 'Livreur', sub: 'App mobile PWA', email: 'livreur@colisflow.tn', color: '#e07a3a' },
     { label: 'Client expéditeur', sub: 'Portail boutique', email: 'client@colisflow.tn', color: '#10b981' }
   ];
 

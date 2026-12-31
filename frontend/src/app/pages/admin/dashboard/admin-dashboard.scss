@@ -18,8 +18,8 @@
 }
 .trend-col:hover .trend-bar { filter: brightness(1.08); }
 .trend-bar.created { background: linear-gradient(180deg, #a5b4fc, #6366f1); }
-.trend-bar.delivered { background: linear-gradient(180deg, #22d3ee, #2563eb); }
+.trend-bar.delivered { background: linear-gradient(180deg, #5bc9bc, #0f766e); }
 .trend-label { font-size: 11px; color: var(--muted); font-weight: 600; padding-bottom: 4px; font-variant-numeric: tabular-nums; }
 .legend { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
 .legend.created { background: linear-gradient(135deg, #a5b4fc, #6366f1); }
-.legend.delivered { background: linear-gradient(135deg, #22d3ee, #2563eb); margin-left: 12px; }
+.legend.delivered { background: linear-gradient(135deg, #5bc9bc, #0f766e); margin-left: 12px; }

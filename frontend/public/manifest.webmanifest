@@ -4,10 +4,15 @@
   "description": "Suivi des colis, tournées livreurs et gestion d'agence de livraison",
   "start_url": "/courier/today",
   "display": "standalone",
-  "background_color": "#0b1b32",
-  "theme_color": "#0b1b32",
+  "background_color": "#F7FBFA",
+  "theme_color": "#0F766E",
   "lang": "fr",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
